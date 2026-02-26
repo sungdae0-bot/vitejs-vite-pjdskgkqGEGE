@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>M&A Attractiveness Evaluation Platform</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js" defer></script>
+    <style>
+        :root {
+            --bg-main:     #F9F7F2;
+            --bg-card:     #FFFFFF;
+            --point1:      #E6A4B4;
+            --point1-soft: #F5D5DE;
+            --point2:      #A5C9CA;
+            --point2-soft: #D4ECEC;
+            --text-main:   #433D3C;
+            --text-muted:  #8C8480;
+            --border:      #EDE8E3;
+            --shadow:      0 2px 16px rgba(67,61,60,0.07);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-main);
+            font-family: 'DM Sans', 'Noto Sans KR', sans-serif;
+            color: var(--text-main);
+        }
+
+        h1, h2, h3, h4, h5 {
+            font-family: 'DM Serif Display', serif;
+            color: var(--text-main);
+        }
+
+        .container { max-width: 1100px; margin-top: 30px; margin-bottom: 60px; }
+
+        /* NAVBAR */
+        .navbar {
+            background-color: var(--bg-card) !important;
+            border-bottom: 1px solid var(--border);
+            box-shadow: none;
+        }
+        .navbar-brand {
+            font-family: 'DM Serif Display', serif;
+            color: var(--text-main) !important;
+            font-size: 1.25rem;
+            letter-spacing: -0.3px;
+        }
+        .navbar-brand span { color: var(--point1); }
+
+        /* CARD */
+        .card {
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            background: var(--bg-card);
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+
+        /* BUTTONS */
+        .btn-primary {
+            background-color: var(--point1);
+            border-color: var(--point1);
+            color: #fff;
+            font-weight: 600;
+        }
+        .btn-primary:hover { background-color: #d98fa0; border-color: #d98fa0; color: #fff; }
+
+        .btn-success {
+            background-color: var(--point2);
+            border-color: var(--point2);
+            color: var(--text-main);
+            font-weight: 600;
+        }
+        .btn-success:hover { background-color: #8fb8b9; border-color: #8fb8b9; }
+
+        .btn-outline-secondary {
+            border-color: var(--border);
+            color: var(--text-muted);
+        }
+        .btn-outline-secondary:hover { background-color: var(--bg-main); color: var(--text-main); }
+
+        .btn-outline-success {
+            border-color: var(--point2);
+            color: var(--point2);
+        }
+        .btn-outline-danger { border-color: #e07070; color: #e07070; }
+
+        /* TABLE */
+        .table th, .table td {
+            white-space: nowrap;
+            vertical-align: middle;
+            text-align: center;
+            color: var(--text-main);
+        }
+        .table th {
+            background-color: var(--bg-main);
+            font-weight: 700;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            border-bottom: 2px solid var(--border);
+            padding: 14px 10px;
+        }
+        .table td { padding: 12px 10px; border-bottom: 1px solid var(--border); }
+        .table-hover tbody tr:hover td { background-color: #FAF8F5; }
+
+        /* TABS */
+        .nav-tabs { border-bottom: 2px solid var(--border); }
+        .nav-tabs .nav-link {
+            color: var(--text-muted);
+            border: none;
+            font-weight: 600;
+            padding: 10px 20px;
+        }
+        .nav-tabs .nav-link.active {
+            color: var(--point1);
+            border-bottom: 3px solid var(--point1);
+            background: transparent;
+            margin-bottom: -2px;
+        }
+
+        /* BADGES */
+        .badge-source {
+            background-color: var(--point2-soft);
+            color: var(--text-main);
+            font-weight: 600;
+            font-size: 0.75rem;
+            padding: 5px 10px;
+            border-radius: 20px;
+        }
+
+        /* GROUP ROW */
+        .group-header td {
+            background-color: var(--bg-main) !important;
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 8px 12px !important;
+            border-top: 1px solid var(--border);
+        }
+
+        /* FEEDBACK BOXES */
+        .feedback-box {
+            background: var(--bg-main);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-left: 4px solid var(--point1);
+            font-size: 0.9rem;
+        }
+        .feedback-box.risk  { border-left-color: #e07070; }
+        .feedback-box.oneliner { border-left-color: var(--point2); }
+
+        /* SCORE PANEL */
+        .score-list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.88rem;
+        }
+        .score-list-item:last-child { border-bottom: none; }
+        .score-detail { font-size: 0.75rem; color: var(--text-muted); margin-left: 5px; }
+        .total-score {
+            font-size: 2.2rem;
+            font-family: 'DM Serif Display', serif;
+            font-weight: 400;
+            color: var(--point1);
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        /* ───── [수정 1] RADAR CHART ───── */
+        /* 컨테이너 높이를 넉넉하게 확보하여 라벨이 잘리지 않도록 함 */
+        .radar-chart-container {
+            position: relative;
+            height: 460px;   /* 400 → 460 */
+            width: 100%;
+            padding: 10px;   /* 사방 여백 추가 */
+        }
+        .chart-controls label { font-size: 0.85rem; margin-right: 15px; cursor: pointer; color: var(--text-main); }
+
+        /* RANGE SLIDER */
+        input[type="range"] { accent-color: var(--point1); }
+
+        /* FORMS */
+        .form-control, .form-select {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-main);
+            background-color: var(--bg-card);
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--point1);
+            box-shadow: 0 0 0 3px var(--point1-soft);
+        }
+        .form-check-input:checked {
+            background-color: var(--point1);
+            border-color: var(--point1);
+        }
+
+        /* LOADING */
+        #loading-overlay {
+            position: fixed; top:0; left:0;
+            width:100%; height:100%;
+            background: var(--bg-main);
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        .spinner-border { color: var(--point1) !important; }
+        #global-error-msg { color: #e07070; margin-top: 20px; font-weight: bold; text-align: center; padding: 20px; }
+
+        /* LOGIN */
+        .login-wrap {
+            min-height: 85vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 440px;
+            border-radius: 20px !important;
+            padding: 48px 40px !important;
+        }
+        .login-logo {
+            font-family: 'DM Serif Display', serif;
+            font-size: 1.6rem;
+            color: var(--text-main);
+            margin-bottom: 4px;
+        }
+        .login-logo span { color: var(--point1); }
+
+        /* LIST GROUP for IC */
+        .list-group-item {
+            border: 1px solid var(--border) !important;
+            border-radius: 12px !important;
+            background: var(--bg-card);
+            transition: box-shadow 0.15s;
+        }
+        .list-group-item:hover { box-shadow: 0 4px 14px rgba(67,61,60,0.10); }
+
+        /* SECTION HEADINGS */
+        .section-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        /* ───── [수정 3] TOTAL ROW ───── */
+        .history-total-row td {
+            background-color: var(--bg-main) !important;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            border-top: 2px solid var(--border);
+            padding: 8px 10px !important;
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div id="loading-overlay">
+    <div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div>
+    <div id="global-error-msg"></div>
+</div>
+
+<!-- NAVBAR -->
+<nav id="navbar" class="navbar navbar-expand-lg hidden">
+    <div class="container-fluid px-4">
+        <span class="navbar-brand fw-bold">🏢 M&A <span>Evaluator</span></span>
+        <div class="d-flex align-items-center gap-2">
+            <span id="user-display-name" class="fw-bold" style="color:var(--text-main)"></span>
+            <button id="btn-settings" class="btn btn-outline-secondary btn-sm" title="이름 변경"><i class="fas fa-cog"></i></button>
+            <button id="btn-home" class="btn btn-outline-secondary btn-sm"><i class="fas fa-home"></i> 홈</button>
+            <button id="btn-logout" class="btn btn-sm" style="border:1px solid #e07070;color:#e07070;">로그아웃</button>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+
+    <!-- LOGIN -->
+    <div id="login-section" class="hidden">
+        <div class="login-wrap">
+            <div class="card login-card">
+                <div class="text-center mb-5">
+                    <div class="login-logo">M&A <span>Evaluator</span></div>
+                    <p class="text-muted small mt-1">M&A 매력도 평가 플랫폼</p>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold small">이메일 <span class="text-muted">(관리자: admin)</span></label>
+                    <input type="text" id="login-email" class="form-control" placeholder="이메일 또는 admin">
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-bold small">비밀번호</label>
+                    <input type="password" id="login-pw" class="form-control" placeholder="비밀번호">
+                </div>
+                <button id="btn-login-action" class="btn btn-primary w-100 py-2 fw-bold">로그인</button>
+                <p id="login-error" class="text-center mt-3 small" style="color:#e07070;"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- NAME MODAL -->
+    <div class="modal fade" id="nameSettingModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="border-radius:16px; border:1px solid var(--border);">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold">👋 환영합니다!</h5>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small">사용할 이름을 입력해주세요.</p>
+                    <input type="text" id="input-display-name" class="form-control" placeholder="예: 홍길동">
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-primary w-100 fw-bold" id="btn-save-name">시작하기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN DASHBOARD -->
+    <div id="admin-dashboard" class="hidden">
+        <h4 class="mb-4">관리자 대시보드</h4>
+
+        <!-- 신규 등록 -->
+        <div class="card p-4 mb-4">
+            <h5 class="mb-3">➕ 신규 물건 등록</h5>
+            <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold mb-1">Source</label>
+                    <input type="text" id="new-source" class="form-control" placeholder="예: Goldman Sachs, 자체 소싱">
+                </div>
+                <div class="col-md-7">
+                    <label class="form-label small fw-bold mb-1">물건명 / 대상 기업명</label>
+                    <input type="text" id="new-name" class="form-control" placeholder="대상 기업명 또는 딜 이름 입력">
+                </div>
+                <div class="col-md-2">
+                    <button id="btn-create-session" class="btn btn-success w-100">등록</button>
+                </div>
+            </div>
+        </div>
+
+        <ul class="nav nav-tabs mb-3">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-manage">📋 평가 관리</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-history">🗄️ 전체 이력</button></li>
+        </ul>
+
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="tab-manage">
+                <div class="card p-3">
+                    <div class="d-flex justify-content-end mb-2">
+                        <button id="btn-toggle-edit-mode" class="btn btn-sm btn-outline-secondary"><i class="fas fa-tools"></i> 목록 편집 (순서/삭제)</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th style="width:18%">Source</th>
+                                    <th style="width:37%">물건명</th>
+                                    <th style="width:15%">등록일</th>
+                                    <th style="width:30%" id="th-status-title">관리 및 결과</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-session-list"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- [수정 3] 전체이력 탭: 순번 컬럼(#) 추가 -->
+            <div class="tab-pane fade" id="tab-history">
+                <div class="card p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">전체 평가 이력</h5>
+                        <button id="btn-excel-download" class="btn btn-sm btn-outline-success">📊 엑셀 다운로드</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th style="width:5%">#</th>
+                                    <th>Source</th>
+                                    <th>물건명</th>
+                                    <th>등록일</th>
+                                    <th>참여</th>
+                                    <th>종합점수</th>
+                                    <th>상태</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-history-list"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN MONITORING -->
+    <div id="admin-monitoring" class="hidden">
+        <button id="btn-monitor-back" class="btn btn-outline-secondary mb-3"><i class="fas fa-arrow-left"></i> 목록으로</button>
+        <div class="card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 id="monitor-title" class="fw-bold mb-0"></h4>
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="anon-toggle">
+                    <label class="form-check-label small" for="anon-toggle">익명으로 보기</label>
+                </div>
+            </div>
+
+            <div class="row mb-5">
+                <div class="col-md-8">
+                    <div class="radar-chart-container"><canvas id="adminChart"></canvas></div>
+                    <div class="mt-3 p-3 rounded chart-controls" style="background:var(--bg-main);" id="chart-users-toggle"></div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100" style="background:var(--bg-main);">
+                        <div class="card-body">
+                            <p class="section-label text-center">종합 매력도 점수</p>
+                            <div class="total-score" id="total-score-display">0.0</div>
+                            <p class="text-center small mb-4" style="color:var(--text-muted);">Overall Attractiveness Score</p>
+                            <hr style="border-color:var(--border);">
+                            <p class="section-label">항목별 상세 점수</p>
+                            <div id="score-breakdown-list"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <p class="section-label" style="color:var(--point1);">👍 매력 포인트</p>
+                    <div id="fb-pros-list"></div>
+                </div>
+                <div class="col-md-4">
+                    <p class="section-label" style="color:#e07070;">⚠️ 주요 리스크</p>
+                    <div id="fb-cons-list"></div>
+                </div>
+                <div class="col-md-4">
+                    <p class="section-label" style="color:var(--point2);">✏️ 한줄평</p>
+                    <div id="fb-syn-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- IC DASHBOARD -->
+    <div id="ic-dashboard" class="hidden">
+        <h4 class="mb-4">평가 대상 물건 목록</h4>
+        <div class="card p-3"><div class="list-group list-group-flush" id="ic-session-list"></div></div>
+    </div>
+
+    <!-- IC EVALUATION -->
+    <div id="ic-evaluation" class="hidden">
+        <button id="btn-eval-back" class="btn btn-outline-secondary mb-3"><i class="fas fa-arrow-left"></i> 목록으로</button>
+        <div class="card p-4">
+            <h4 id="eval-title" class="fw-bold mb-4"></h4>
+            <p class="section-label border-bottom pb-2">📊 항목별 매력도 평가 (0 ~ 5점)</p>
+            <div id="criteria-inputs" class="mb-5"></div>
+            <p class="section-label border-bottom pb-2">📝 종합 의견</p>
+            <div class="mb-3">
+                <label class="fw-bold small">1. 매력 포인트</label>
+                <textarea id="comment-pros" class="form-control mt-1" rows="2" placeholder="이 딜의 핵심 매력은 무엇인가요?"></textarea>
+            </div>
+            <div class="mb-3">
+                <label class="fw-bold small">2. 주요 리스크</label>
+                <textarea id="comment-cons" class="form-control mt-1" rows="2" placeholder="주요 리스크나 우려사항은 무엇인가요?"></textarea>
+            </div>
+            <div class="mb-4">
+                <label class="fw-bold small">3. 한줄평</label>
+                <textarea id="comment-synergy" class="form-control mt-1" rows="2" placeholder="이 딜을 한 문장으로 표현한다면?"></textarea>
+            </div>
+            <button id="btn-submit-eval" class="btn btn-primary w-100 py-2 fw-bold fs-5">평가 제출</button>
+        </div>
+    </div>
+
+</div><!-- /container -->
+
+<script type="module">
+    window.onerror = function(message, source, lineno, colno, error) {
+        document.getElementById('loading-overlay').classList.remove('hidden');
+        document.getElementById('global-error-msg').innerText = "오류 발생: " + message;
+    };
+
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+    import { getDatabase, ref, set, push, onValue, update, remove } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyBS0HtHfCJPjYW56DVVxAqIW1rv9Bp3ug4",
+        authDomain: "project-bolt-6f4dd.firebaseapp.com",
+        databaseURL: "https://project-bolt-6f4dd-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "project-bolt-6f4dd",
+        storageBucket: "project-bolt-6f4dd.firebasestorage.app",
+        messagingSenderId: "222956410730",
+        appId: "1:222956410730:web:a86a4d4d4fb37a87ac3713"
+    };
+
+    const criteria = [
+        "수익성 (Profitability)",
+        "시너지 (Synergy)",
+        "네트워크 (Network)",
+        "입지매력도 (Location)",
+        "시장에 대한 이해 (Market Insight)",
+        "환금성 (Exit/Liquidity)"
+    ];
+
+    try {
+        const app  = initializeApp(firebaseConfig);
+        const db   = getDatabase(app);
+        const auth = getAuth(app);
+
+        let currentUser      = null;
+        let currentUserName  = "";
+        let currentRole      = "";
+        let currentSessionId = "";
+        let sessionsData     = {};
+        let myRadarChart     = null;
+        let selectedUsersForChart = [];
+        let nameModal        = null;
+        let isEditMode       = false;
+
+        /* ───── INIT ───── */
+        function initApp() {
+            bindClick('btn-login-action', performLogin);
+            bindClick('btn-logout', performLogout);
+            bindClick('btn-settings', openNameSettings);
+            bindClick('btn-home', goHome);
+            bindClick('btn-save-name', saveUserName);
+            bindClick('btn-create-session', createSession);
+            bindClick('btn-monitor-back', goHome);
+            bindClick('btn-eval-back', goHome);
+            bindClick('btn-submit-eval', submitEvaluation);
+            bindClick('btn-excel-download', downloadExcel);
+            bindClick('btn-toggle-edit-mode', toggleEditMode);
+
+            const pwInput = document.getElementById('login-pw');
+            if (pwInput) pwInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') performLogin(); });
+
+            const anonToggle = document.getElementById('anon-toggle');
+            if (anonToggle) anonToggle.addEventListener('change', refreshMonitorView);
+
+            onAuthStateChanged(auth, (user) => {
+                document.getElementById('loading-overlay').classList.add('hidden');
+                if (!nameModal && window.bootstrap) {
+                    nameModal = new bootstrap.Modal(document.getElementById('nameSettingModal'));
+                }
+                if (user) {
+                    currentUser = user;
+                    if (user.email.startsWith("admin@")) {
+                        currentRole     = 'admin';
+                        currentUserName = "관리자";
+                    } else {
+                        currentRole     = 'ic';
+                        currentUserName = user.displayName;
+                    }
+                    updateUserDisplay();
+                    document.getElementById('navbar').classList.remove('hidden');
+                    document.getElementById('login-section').classList.add('hidden');
+                    if (currentRole === 'ic' && !user.displayName) {
+                        if (nameModal) nameModal.show();
+                    } else {
+                        goHome();
+                        syncData();
+                    }
+                } else {
+                    document.getElementById('navbar').classList.add('hidden');
+                    hideAllSections();
+                    document.getElementById('login-section').classList.remove('hidden');
+                }
+            });
+        }
+
+        initApp();
+
+        /* ───── UTILS ───── */
+        function bindClick(id, func) {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('click', func);
+        }
+
+        function hideAllSections() {
+            ['login-section','admin-dashboard','admin-monitoring','ic-dashboard','ic-evaluation']
+                .forEach(id => document.getElementById(id).classList.add('hidden'));
+        }
+
+        function goHome() {
+            hideAllSections();
+            if (currentRole === 'admin') document.getElementById('admin-dashboard').classList.remove('hidden');
+            else document.getElementById('ic-dashboard').classList.remove('hidden');
+        }
+
+        function updateUserDisplay() {
+            const el = document.getElementById('user-display-name');
+            if (currentRole === 'admin') {
+                el.innerText = `👤 관리자 (Admin)`;
+                el.style.color = '#e07070';
+            } else {
+                el.innerText = `👤 ${currentUserName} 평가위원`;
+                el.style.color = 'var(--point1)';
+            }
+        }
+
+        function getSortedKeys() {
+            return Object.keys(sessionsData).sort((a, b) => {
+                const oA = sessionsData[a].order ?? 0;
+                const oB = sessionsData[b].order ?? 0;
+                if (oA !== oB) return oA - oB;
+                return sessionsData[b].createdAt - sessionsData[a].createdAt;
+            });
+        }
+
+        /* ───── AUTH ───── */
+        async function performLogin() {
+            let email = document.getElementById('login-email').value.trim();
+            const pw  = document.getElementById('login-pw').value;
+            const err = document.getElementById('login-error');
+            err.innerText = "";
+            if (!email || !pw) return alert("입력값을 확인해주세요.");
+            if (email === 'admin') email = 'admin@ma-eval.com';
+            document.getElementById('loading-overlay').classList.remove('hidden');
+            try {
+                await signInWithEmailAndPassword(auth, email, pw);
+            } catch (e) {
+                document.getElementById('loading-overlay').classList.add('hidden');
+                err.innerText = e.code === 'auth/user-not-found' ? "계정 없음" :
+                                e.code === 'auth/wrong-password'  ? "비밀번호 오류" : e.message;
+            }
+        }
+
+        function performLogout() { signOut(auth).then(() => location.reload()); }
+
+        function saveUserName() {
+            const name = document.getElementById('input-display-name').value.trim();
+            if (!name) return alert("이름을 입력해주세요.");
+            updateProfile(auth.currentUser, { displayName: name }).then(() => {
+                currentUserName = name;
+                updateUserDisplay();
+                if (nameModal) nameModal.hide();
+                goHome();
+                syncData();
+            });
+        }
+
+        function openNameSettings() {
+            if (currentRole === 'admin') return alert("관리자는 이름 변경 불가");
+            document.getElementById('input-display-name').value = currentUserName || "";
+            if (nameModal) nameModal.show();
+        }
+
+        /* ───── DATA SYNC ───── */
+        function syncData() {
+            onValue(ref(db, 'sessions'), (snapshot) => {
+                sessionsData = snapshot.val() || {};
+                if (currentRole === 'admin') {
+                    renderAdminList();
+                    if (!document.getElementById('admin-monitoring').classList.contains('hidden') && currentSessionId)
+                        loadMonitorData(currentSessionId);
+                } else {
+                    renderIcList();
+                }
+            });
+        }
+
+        /* ───── EDIT MODE ───── */
+        function toggleEditMode() {
+            isEditMode = !isEditMode;
+            const btn = document.getElementById('btn-toggle-edit-mode');
+            const th  = document.getElementById('th-status-title');
+            if (isEditMode) {
+                btn.classList.replace('btn-outline-secondary','btn-danger');
+                btn.innerHTML = '<i class="fas fa-check"></i> 편집 완료';
+                th.innerText  = "순서 변경 / 삭제";
+            } else {
+                btn.classList.replace('btn-danger','btn-outline-secondary');
+                btn.innerHTML = '<i class="fas fa-tools"></i> 목록 편집 (순서/삭제)';
+                th.innerText  = "관리 및 결과";
+            }
+            renderAdminList();
+        }
+
+        /* ───── ADMIN LIST ───── */
+        function renderAdminList() {
+            const listBody    = document.getElementById('admin-session-list');
+            const historyBody = document.getElementById('admin-history-list');
+            listBody.innerHTML = ""; historyBody.innerHTML = "";
+            const sortedKeys = getSortedKeys();
+
+            if (sortedKeys.length === 0) {
+                listBody.innerHTML = "<tr><td colspan='4' class='text-center p-4' style='color:var(--text-muted)'>등록된 물건이 없습니다.</td></tr>";
+                return;
+            }
+
+            // ── 관리 탭: source 그룹핑 ──
+            const groups = {};
+            sortedKeys.forEach(key => {
+                const src = sessionsData[key].source || '(미입력)';
+                if (!groups[src]) groups[src] = [];
+                groups[src].push(key);
+            });
+
+            let globalIndex = 0;
+            Object.keys(groups).sort().forEach(src => {
+                const headerRow = document.createElement('tr');
+                headerRow.className = 'group-header';
+                headerRow.innerHTML = `<td colspan="4"># ${src}</td>`;
+                listBody.appendChild(headerRow);
+
+                groups[src].forEach(key => {
+                    const s    = sessionsData[key];
+                    const date = new Date(s.createdAt).toLocaleDateString();
+                    const tr   = document.createElement('tr');
+                    let actionHtml = isEditMode
+                        ? `<button class="btn btn-sm btn-outline-secondary btn-move-up me-1" data-index="${globalIndex}"><i class="fas fa-arrow-up"></i></button>
+                           <button class="btn btn-sm btn-outline-secondary btn-move-down me-1" data-index="${globalIndex}"><i class="fas fa-arrow-down"></i></button>
+                           <button class="btn btn-sm btn-outline-danger btn-delete ms-2" data-key="${key}"><i class="fas fa-trash"></i></button>`
+                        : `<div class="d-flex align-items-center justify-content-center gap-2">
+                             <div class="form-check form-switch m-0">
+                               <input class="form-check-input toggle-visible" type="checkbox" data-key="${key}" ${s.isVisible ? 'checked' : ''}>
+                               <label class="form-check-label small">${s.isVisible ? '공개' : '숨김'}</label>
+                             </div>
+                             <div class="vr"></div>
+                             <button class="btn btn-sm btn-dark btn-monitor text-nowrap" data-key="${key}">결과</button>
+                           </div>`;
+
+                    tr.innerHTML = `
+                        <td><span class="badge-source">${s.source || '-'}</span></td>
+                        <td class="fw-bold text-start">${s.name}</td>
+                        <td>${date}</td>
+                        <td>${actionHtml}</td>`;
+                    listBody.appendChild(tr);
+                    globalIndex++;
+                });
+            });
+
+            // ── [수정 3] 전체이력 탭: 순번 + TOTAL 행 ──
+            sortedKeys.forEach((key, idx) => {
+                const s     = sessionsData[key];
+                const date  = new Date(s.createdAt).toLocaleDateString();
+                const count = s.evaluations ? Object.keys(s.evaluations).length : 0;
+                let totalAvg = "-";
+                if (count > 0) {
+                    let sum = 0, n = 0;
+                    for (let u in s.evaluations) s.evaluations[u].scores.forEach(v => { sum += v; n++; });
+                    if (n > 0) totalAvg = (sum / n).toFixed(1);
+                }
+                const trH = document.createElement('tr');
+                trH.innerHTML = `
+                    <td class="text-muted" style="font-size:0.82rem;">${idx + 1}</td>
+                    <td><span class="badge-source">${s.source || '-'}</span></td>
+                    <td class="fw-bold text-start">${s.name}</td>
+                    <td>${date}</td>
+                    <td>${count}명</td>
+                    <td class="fw-bold" style="color:var(--point1)">${totalAvg}</td>
+                    <td>${s.isVisible
+                        ? '<span style="color:var(--point2);font-weight:700;">진행중</span>'
+                        : '<span style="color:var(--text-muted);">완료</span>'}</td>`;
+                historyBody.appendChild(trH);
+            });
+
+            // TOTAL 행
+            const totalRow = document.createElement('tr');
+            totalRow.className = 'history-total-row';
+            totalRow.innerHTML = `
+                <td colspan="7" class="text-end pe-3">
+                    TOTAL : <strong>${sortedKeys.length}건</strong>
+                </td>`;
+            historyBody.appendChild(totalRow);
+
+            // 이벤트 바인딩
+            if (!isEditMode) {
+                document.querySelectorAll('.toggle-visible').forEach(el =>
+                    el.addEventListener('change', (e) =>
+                        update(ref(db, `sessions/${e.target.dataset.key}`), { isVisible: e.target.checked })
+                    )
+                );
+                document.querySelectorAll('.btn-monitor').forEach(el =>
+                    el.addEventListener('click', (e) => enterMonitor(e.target.dataset.key))
+                );
+            } else {
+                document.querySelectorAll('.btn-delete').forEach(el =>
+                    el.addEventListener('click', (e) => deleteSession(e.currentTarget.dataset.key))
+                );
+                document.querySelectorAll('.btn-move-up').forEach(el =>
+                    el.addEventListener('click', (e) => moveSession(parseInt(e.currentTarget.dataset.index), -1))
+                );
+                document.querySelectorAll('.btn-move-down').forEach(el =>
+                    el.addEventListener('click', (e) => moveSession(parseInt(e.currentTarget.dataset.index), 1))
+                );
+            }
+        }
+
+        /* ───── CREATE / DELETE / MOVE ───── */
+        function createSession() {
+            const source = document.getElementById('new-source').value.trim();
+            const name   = document.getElementById('new-name').value.trim();
+            if (!name) return alert("물건명을 입력하세요.");
+            if (!currentUser) return alert("로그인이 필요합니다.");
+            const btn = document.getElementById('btn-create-session');
+            btn.innerText = "저장 중..."; btn.disabled = true;
+
+            let newOrder = 0;
+            try {
+                const keys = Object.keys(sessionsData || {});
+                let minOrder = 0;
+                keys.forEach(k => { const o = sessionsData[k]?.order ?? 0; if (o < minOrder) minOrder = o; });
+                newOrder = minOrder - 1000;
+            } catch (e) { newOrder = Date.now() * -1; }
+
+            push(ref(db, 'sessions'), { name, source, isVisible: false, createdAt: Date.now(), order: newOrder })
+                .then(() => {
+                    alert("등록되었습니다! ✅");
+                    document.getElementById('new-name').value   = "";
+                    document.getElementById('new-source').value = "";
+                })
+                .catch(err => {
+                    alert(err.message.includes("PERMISSION_DENIED")
+                        ? "⚠️ 저장 실패: Firebase 규칙에서 쓰기 권한을 확인해주세요."
+                        : "저장 실패: " + err.message);
+                })
+                .finally(() => { btn.innerText = "등록"; btn.disabled = false; });
+        }
+
+        function deleteSession(key) {
+            if (confirm("정말 삭제하시겠습니까?\n모든 평가 데이터가 삭제됩니다.")) {
+                remove(ref(db, `sessions/${key}`)).catch(err => alert("삭제 실패: " + err.message));
+            }
+        }
+
+        function moveSession(index, direction) {
+            const sortedKeys = getSortedKeys();
+            if (direction === -1 && index === 0) return;
+            if (direction ===  1 && index === sortedKeys.length - 1) return;
+            const ck = sortedKeys[index];
+            const tk = sortedKeys[index + direction];
+            const co = sessionsData[ck].order || 0;
+            const to = sessionsData[tk].order || 0;
+            const updates = {};
+            updates[`sessions/${ck}/order`] = to === co ? co + direction : to;
+            updates[`sessions/${tk}/order`] = to === co ? co - direction : co;
+            update(ref(db), updates);
+        }
+
+        /* ───── EXCEL ───── */
+        function downloadExcel() {
+            if (!sessionsData || Object.keys(sessionsData).length === 0) return alert("다운로드할 데이터가 없습니다.");
+            const exportData = [];
+            getSortedKeys().forEach((key, idx) => {
+                const s     = sessionsData[key];
+                const count = s.evaluations ? Object.keys(s.evaluations).length : 0;
+                let totalAvg = "0.0";
+                if (count > 0) {
+                    let sum = 0, n = 0;
+                    for (let u in s.evaluations) s.evaluations[u].scores.forEach(v => { sum += v; n++; });
+                    if (n > 0) totalAvg = (sum / n).toFixed(1);
+                }
+                exportData.push({
+                    "#":       idx + 1,
+                    "Source":  s.source || '-',
+                    "물건명":  s.name,
+                    "등록일":  new Date(s.createdAt).toLocaleDateString(),
+                    "참여":    count + "명",
+                    "종합점수": totalAvg,
+                    "상태":    s.isVisible ? "진행중" : "완료"
+                });
+            });
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "평가이력");
+            XLSX.writeFile(wb, `MA평가이력_${new Date().toISOString().slice(0,10)}.xlsx`);
+        }
+
+        /* ───── MONITORING ───── */
+        function enterMonitor(key) {
+            currentSessionId = key;
+            if (selectedUsersForChart.length === 0) selectedUsersForChart = ['average'];
+            document.getElementById('admin-monitoring').classList.remove('hidden');
+            document.getElementById('admin-dashboard').classList.add('hidden');
+            loadMonitorData(key);
+        }
+
+        function refreshMonitorView() { if (currentSessionId) loadMonitorData(currentSessionId); }
+
+        function loadMonitorData(key) {
+            const session = sessionsData[key];
+            if (!session) return;
+            document.getElementById('monitor-title').innerText = `📊 ${session.name}`;
+            renderFeedback();
+            calculateAndRenderChart(session);
+        }
+
+        /* ───── [수정 2] 익명 표시: 평가위원 N → 익명N ───── */
+        function getAnonLabel(idx) {
+            return `익명${idx + 1}`;
+        }
+
+        function renderFeedback() {
+            const session = sessionsData[currentSessionId];
+            const isAnon  = document.getElementById('anon-toggle').checked;
+            const evals   = session.evaluations || {};
+            const prosDiv = document.getElementById('fb-pros-list');
+            const consDiv = document.getElementById('fb-cons-list');
+            const synDiv  = document.getElementById('fb-syn-list');
+            prosDiv.innerHTML = ""; consDiv.innerHTML = ""; synDiv.innerHTML = "";
+            const userNames = Object.keys(evals).sort();
+            let hasData = false;
+            userNames.forEach((user, idx) => {
+                hasData = true;
+                const e           = evals[user];
+                // [수정 2] 익명N 형식 적용
+                const displayName = isAnon ? getAnonLabel(idx) : user;
+                const prefix      = `<strong>${displayName}:</strong> `;
+                if (e.pros)    prosDiv.innerHTML += `<div class="feedback-box">${prefix}${e.pros}</div>`;
+                if (e.cons)    consDiv.innerHTML += `<div class="feedback-box risk">${prefix}${e.cons}</div>`;
+                if (e.synergy) synDiv.innerHTML  += `<div class="feedback-box oneliner">${prefix}${e.synergy}</div>`;
+            });
+            if (!hasData) prosDiv.innerHTML = "<small style='color:var(--text-muted)'>아직 의견이 없습니다.</small>";
+        }
+
+        function calculateAndRenderChart(session) {
+            const evals     = session.evaluations || {};
+            const userNames = Object.keys(evals).sort();
+            const isAnon    = document.getElementById('anon-toggle').checked;
+            let count = 0, sums = new Array(6).fill(0), maxS = new Array(6).fill(0), minS = new Array(6).fill(5);
+            const userScores = {};
+
+            userNames.forEach(user => {
+                count++;
+                const scores = evals[user].scores;
+                userScores[user] = scores;
+                scores.forEach((s, i) => {
+                    sums[i] += s;
+                    if (s > maxS[i]) maxS[i] = s;
+                    if (s < minS[i]) minS[i] = s;
+                });
+            });
+            if (count === 0) minS.fill(0);
+
+            const averages = sums.map(s => count > 0 ? (s / count).toFixed(1) : 0);
+            const totalAvg = count > 0
+                ? (averages.reduce((a, b) => parseFloat(a) + parseFloat(b), 0) / 6).toFixed(1)
+                : "0.0";
+
+            document.getElementById('total-score-display').innerText = totalAvg;
+
+            const scoreList = document.getElementById('score-breakdown-list');
+            scoreList.innerHTML = "";
+            criteria.forEach((label, idx) => {
+                scoreList.innerHTML += `
+                    <div class="score-list-item">
+                        <span>${label}</span>
+                        <div class="text-end">
+                            <span class="fw-bold">${averages[idx]}</span>
+                            <span class="score-detail">(↑${maxS[idx]} / ↓${minS[idx]})</span>
+                        </div>
+                    </div>`;
+            });
+
+            // ── 차트 체크박스 컨트롤 ──
+            const controlsDiv = document.getElementById('chart-users-toggle');
+            // [수정 2] 체크박스 레이블도 익명N 적용
+            let ctrlHTML = `<span class="fw-bold me-3">표시:</span>
+                <label><input type="checkbox" class="chart-checkbox" value="average" ${selectedUsersForChart.includes('average') ? 'checked' : ''}>
+                <span class="badge" style="background:var(--point1)">평균</span></label>`;
+            userNames.forEach((user, idx) => {
+                const displayName = isAnon ? getAnonLabel(idx) : user;
+                ctrlHTML += `<label><input type="checkbox" class="chart-checkbox" value="${user}" ${selectedUsersForChart.includes(user) ? 'checked' : ''}> ${displayName}</label>`;
+            });
+            controlsDiv.innerHTML = ctrlHTML;
+
+            document.querySelectorAll('.chart-checkbox').forEach(el => {
+                el.addEventListener('change', (e) => {
+                    const val = e.target.value;
+                    if (e.target.checked) selectedUsersForChart.push(val);
+                    else selectedUsersForChart = selectedUsersForChart.filter(i => i !== val);
+                    if (currentSessionId) calculateAndRenderChart(sessionsData[currentSessionId]);
+                });
+            });
+
+            // ── 데이터셋 ──
+            const datasets = [];
+            if (selectedUsersForChart.includes('average'))
+                datasets.push({
+                    label: '평균',
+                    data: averages,
+                    backgroundColor: 'rgba(230,164,180,0.2)',
+                    borderColor: 'var(--point1)',
+                    pointBackgroundColor: 'var(--point1)',
+                    borderWidth: 3
+                });
+            userNames.forEach((user, idx) => {
+                if (selectedUsersForChart.includes(user)) {
+                    // [수정 2] 범례 라벨도 익명N 적용
+                    const displayName = isAnon ? getAnonLabel(idx) : user;
+                    const color = `hsl(${(idx * 137) % 360}, 60%, 55%)`;
+                    datasets.push({
+                        label: displayName,
+                        data: userScores[user],
+                        borderColor: color,
+                        pointBackgroundColor: color,
+                        borderWidth: 2,
+                        fill: false
+                    });
+                }
+            });
+
+            if (myRadarChart) myRadarChart.destroy();
+            const ctx = document.getElementById('adminChart').getContext('2d');
+            myRadarChart = new Chart(ctx, {
+                type: 'radar',
+                data: { labels: criteria, datasets },
+                options: {
+                    // ── [수정 1] 라벨 잘림 방지: layout.padding + pointLabels 설정 ──
+                    layout: {
+                        padding: {
+                            top: 20,
+                            bottom: 20,
+                            left: 30,
+                            right: 30
+                        }
+                    },
+                    scales: {
+                        r: {
+                            min: 0,
+                            max: 5,
+                            ticks: { stepSize: 1, color: '#8C8480' },
+                            grid: { color: '#EDE8E3' },
+                            pointLabels: {
+                                color: '#433D3C',
+                                font: { size: 11 },   // 살짝 줄여서 여백 확보
+                                padding: 12           // 라벨과 차트 사이 간격
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#433D3C' } }
+                    }
+                }
+            });
+        }
+
+        /* ───── IC LIST ───── */
+        function renderIcList() {
+            const listDiv   = document.getElementById('ic-session-list');
+            listDiv.innerHTML = "";
+            const sortedKeys = getSortedKeys();
+            let hasItem = false;
+            sortedKeys.forEach(key => {
+                const s = sessionsData[key];
+                if (!s.isVisible) return;
+                hasItem = true;
+                const isDone = s.evaluations && s.evaluations[currentUserName];
+                const btn    = document.createElement('button');
+                btn.className = "list-group-item list-group-item-action d-flex justify-content-between align-items-center mb-2";
+                btn.setAttribute('data-key', key);
+                btn.innerHTML = `
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="badge-source">${s.source || '-'}</span>
+                        <span class="fw-bold">${s.name}</span>
+                    </div>
+                    ${isDone
+                        ? '<span style="color:var(--point2);font-weight:700;"><i class="fas fa-check-circle"></i> 평가 완료</span>'
+                        : '<span class="badge" style="background:var(--point1)">평가 하기</span>'}`;
+                btn.addEventListener('click', () => openEvaluation(key));
+                listDiv.appendChild(btn);
+            });
+            if (!hasItem) listDiv.innerHTML = "<div class='text-center p-5' style='color:var(--text-muted)'>진행 중인 평가가 없습니다.</div>";
+        }
+
+        /* ───── EVALUATION ───── */
+        function openEvaluation(key) {
+            currentSessionId = key;
+            const session    = sessionsData[key];
+            document.getElementById('ic-dashboard').classList.add('hidden');
+            document.getElementById('ic-evaluation').classList.remove('hidden');
+            document.getElementById('eval-title').innerText = `📋 ${session.name}`;
+            const container = document.getElementById('criteria-inputs');
+            container.innerHTML = "";
+            const existing = session.evaluations?.[currentUserName];
+            criteria.forEach((item, idx) => {
+                const existingScore = existing ? existing.scores[idx] : 3;
+                container.innerHTML += `
+                    <div class="mb-4">
+                        <label class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold small">${item}</span>
+                            <span id="score-val-${idx}" class="badge px-3 py-1" style="background:var(--point1);font-size:0.9rem;">${existingScore}</span>
+                        </label>
+                        <input type="range" class="form-range" min="0" max="5" step="0.5" id="criteria-${idx}" value="${existingScore}"
+                            oninput="document.getElementById('score-val-${idx}').innerText=this.value">
+                        <div class="d-flex justify-content-between small" style="color:var(--text-muted)">
+                            <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+                        </div>
+                    </div>`;
+            });
+            document.getElementById('comment-pros').value    = existing?.pros    || "";
+            document.getElementById('comment-cons').value    = existing?.cons    || "";
+            document.getElementById('comment-synergy').value = existing?.synergy || "";
+        }
+
+        function submitEvaluation() {
+            const scores = criteria.map((_, idx) => parseFloat(document.getElementById(`criteria-${idx}`).value));
+            const feedback = {
+                user:      currentUserName,
+                scores,
+                pros:      document.getElementById('comment-pros').value,
+                cons:      document.getElementById('comment-cons').value,
+                synergy:   document.getElementById('comment-synergy').value,
+                timestamp: Date.now()
+            };
+            const btn = document.getElementById('btn-submit-eval');
+            btn.innerText = "제출 중..."; btn.disabled = true;
+            set(ref(db, `sessions/${currentSessionId}/evaluations/${currentUserName}`), feedback)
+                .then(() => { alert("평가가 제출되었습니다! ✅"); goHome(); })
+                .catch(err => alert("제출 실패: " + err.message))
+                .finally(() => { btn.innerText = "평가 제출"; btn.disabled = false; });
+        }
+
+    } catch (e) {
+        document.getElementById('loading-overlay').classList.remove('hidden');
+        document.getElementById('global-error-msg').innerText = "초기화 오류: " + e.message;
+    }
+</script>
+</body>
+</html>
